@@ -16,6 +16,63 @@ const packageJson = require('../package.json');
 const program = new Command();
 
 /**
+ * 预处理命令行参数，处理未指定选项的参数
+ * 如果有未指定选项的参数，默认作为工作目录
+ */
+function preprocessArgs() {
+  const args = process.argv.slice(2); // 去掉 node 和脚本路径
+  
+  // 如果没有参数，直接返回
+  if (args.length === 0) {
+    return;
+  }
+  
+  // 检查是否有未指定选项的参数（不以 - 开头的参数）
+  const nonOptionArgs = [];
+  let i = 0;
+  
+  while (i < args.length) {
+    const arg = args[i];
+    
+    // 如果是选项（以 - 开头）
+    if (arg.startsWith('-')) {
+      // 跳过选项和它的值
+      if (arg === '-d' || arg === '--work-dir' || 
+          arg === '-l' || arg === '--lang') {
+        i += 2; // 跳过选项和值
+      } else {
+        i += 1; // 跳过布尔选项
+      }
+    } else {
+      // 不是选项，记录为非选项参数
+      nonOptionArgs.push(arg);
+      i += 1;
+    }
+  }
+  
+  // 如果有非选项参数，将第一个作为工作目录
+  if (nonOptionArgs.length > 0) {
+    const workDir = nonOptionArgs[0];
+    
+    // 检查是否已经指定了 -d 或 --work-dir
+    const hasWorkDirOption = args.some(arg => arg === '-d' || arg === '--work-dir');
+    
+    if (!hasWorkDirOption) {
+      // 在参数数组中插入 -d 选项
+      const insertIndex = args.findIndex(arg => !arg.startsWith('-'));
+      if (insertIndex !== -1) {
+        args.splice(insertIndex, 1, '-d', workDir);
+        // 更新 process.argv
+        process.argv = ['node', process.argv[1], ...args];
+      }
+    }
+  }
+}
+
+// 预处理参数
+preprocessArgs();
+
+/**
  * 配置命令行程序
  */
 program
