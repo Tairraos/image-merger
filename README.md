@@ -13,14 +13,17 @@ A Node.js-based command-line tool for intelligent PNG image merging using ImageM
 - 🖼️ Automatically scan PNG files in specified directory
 - 📊 Intelligent sorting by creation time
 - 🔍 Multi-condition matching checks (size, time difference, aspect ratio)
-- 🎨 Smart image merging (150x75 pixel bottom-right corner overlay)
-- 📁 Automatic file classification management system
+- 🎨 Smart image merging (250x100 pixel bottom-right corner overlay)
+- 📁 Automatic file classification management system with numbered directories
 - 🧹 Ensure clean working directory with no PNG residue
 - 🌍 Complete bilingual support (English/Chinese) with auto-detection
-- ⚡ Millisecond-precision timestamp file naming
+- ⚡ Millisecond-precision timestamp file naming using first file's creation time
 - 🔇 Silent ImageMagick operation with output redirection
 - 📐 Support for 7 standard aspect ratios (1:1, 2:3, 3:2, 4:3, 3:4, 9:16, 16:9)
 - 🎯 Intelligent error handling and file classification
+- 🚀 Smart CLI parameter processing (direct directory specification)
+- 🔄 Intelligent file order detection (auto-swap web-preview-watermark files)
+- 📂 Numbered output directories (merged-01, merged-02, etc.)
 
 ### System Requirements
 
@@ -51,7 +54,10 @@ npm install
 # Process Downloads directory with default settings
 png-merger
 
-# Specify working directory
+# Specify working directory (smart parameter processing)
+png-merger /path/to/your/images
+
+# Traditional way with explicit option
 png-merger -d /path/to/your/images
 
 # Show verbose output
@@ -61,7 +67,7 @@ png-merger -v
 png-merger -l en
 
 # Combine options
-png-merger -d ~/Pictures/screenshots -v -l en
+png-merger ~/Pictures/screenshots -v -l en
 ```
 
 #### Command Line Options
@@ -80,11 +86,13 @@ png-merger -d ~/Pictures/screenshots -v -l en
    - Images must have the same dimensions
    - Creation time difference must be less than 60 seconds
    - Aspect ratio must be one of: 1:1, 2:3, 3:2, 4:3, 3:4, 9:16, 16:9
-4. **Image Merging**: Extract 150x75 pixel area from bottom-right corner of first image and overlay onto second image
-5. **File Management**: 
-   - Merged images saved to `work_dir/done/` directory with millisecond-precision timestamps
-   - Successfully processed files moved to `work_dir/processed/` directory
-   - Only files with supported aspect ratios that fail other conditions moved to `work_dir/error/` directory
+4. **File Order Detection**: Automatically detect and swap file order if second file ends with "web-preview-watermark"
+5. **Image Merging**: Extract 250x100 pixel area from bottom-right corner of first image and overlay onto second image
+6. **File Management**: 
+   - Merged images saved to `work_dir/merged-XX/` directory (numbered directories like merged-01, merged-02)
+   - File timestamps use first file's creation time for consistency
+   - Successfully processed files moved to `work_dir/merged-XX/materials/` directory
+   - Only files with supported aspect ratios that fail other conditions moved to `work_dir/merged-XX/error/` directory
    - Files with unsupported aspect ratios remain in original directory
 6. **Output Control**: All ImageMagick commands run silently with output redirection
 7. **Statistics Report**: Display colorful bilingual processing statistics
@@ -95,9 +103,13 @@ After processing, the working directory will contain the following subdirectorie
 
 ```
 work_dir/
-├── done/          # Merged images
-├── processed/     # Successfully processed original images
-└── error/         # Skipped or failed images
+├── merged-01/     # First batch of merged images
+│   ├── materials/ # Successfully processed original images
+│   └── error/     # Skipped or failed images (if any)
+├── merged-02/     # Second batch of merged images (if exists)
+│   ├── materials/
+│   └── error/
+└── ...            # Additional numbered directories as needed
 ```
 
 ### Examples
@@ -107,7 +119,7 @@ work_dir/
 png-merger
 
 # Process specified directory with verbose output in English
-png-merger -d ~/Pictures/screenshots -v -l en
+png-merger ~/Pictures/screenshots -v -l en
 ```
 
 ### Notes
@@ -118,9 +130,12 @@ png-merger -d ~/Pictures/screenshots -v -l en
 - Original files will be moved to appropriate classification directories based on processing results
 - Files with unsupported aspect ratios will remain in the original directory (not moved to error)
 - Only files with supported aspect ratios that fail size or time checks will be moved to error directory
-- Generated merged files use 17-digit millisecond-precision timestamps to avoid naming conflicts
+- Generated merged files use 17-digit millisecond-precision timestamps based on first file's creation time
 - All ImageMagick operations run silently without console output
 - Supports automatic system language detection with manual override option
+- Smart CLI parameter processing allows direct directory specification without -d option
+- Automatic file order detection and swapping for web-preview-watermark files
+- Numbered output directories prevent conflicts between multiple runs
 
 ### Troubleshooting
 
@@ -157,14 +172,17 @@ chmod 755 /path/to/work/directory
 - 🖼️ 自动扫描指定目录下的PNG文件
 - 📊 按创建时间智能排序
 - 🔍 多重匹配条件检查（尺寸、时间差、宽高比）
-- 🎨 智能图片合并（150x75像素右下角区域覆盖）
-- 📁 完整的自动文件分类管理系统
+- 🎨 智能图片合并（250x100像素右下角区域覆盖）
+- 📁 完整的自动文件分类管理系统，支持编号目录
 - 🧹 确保工作目录清洁，无PNG文件残留
 - 🌍 完整双语支持（中文/英文）含自动检测
-- ⚡ 毫秒级精度时间戳文件命名
+- ⚡ 毫秒级精度时间戳文件命名，使用第一个文件创建时间
 - 🔇 静默ImageMagick操作，输出重定向
 - 📐 支持7种标准宽高比（1:1, 2:3, 3:2, 4:3, 3:4, 9:16, 16:9）
 - 🎯 智能错误处理和文件分类
+- 🚀 智能CLI参数处理（支持直接指定目录）
+- 🔄 智能文件顺序检测（自动交换web-preview-watermark文件）
+- 📂 编号输出目录（已合成-01、已合成-02等）
 
 ### 系统要求
 
@@ -195,7 +213,10 @@ npm install
 # 使用默认设置处理Downloads目录
 png-merger
 
-# 指定工作目录
+# 指定工作目录（智能参数处理）
+png-merger /path/to/your/images
+
+# 传统方式，明确指定选项
 png-merger -d /path/to/your/images
 
 # 显示详细输出
@@ -205,7 +226,7 @@ png-merger -v
 png-merger -l zh
 
 # 组合使用
-png-merger -d ~/Pictures/screenshots -v -l zh
+png-merger ~/Pictures/screenshots -v -l zh
 ```
 
 #### 命令行选项
@@ -224,11 +245,13 @@ png-merger -d ~/Pictures/screenshots -v -l zh
    - 图片尺寸必须相同
    - 创建时间差小于60秒
    - 宽高比必须是以下之一：1:1, 2:3, 3:2, 4:3, 3:4, 9:16, 16:9
-4. **图片合并**: 从第一张图片右下角提取150x75像素区域覆盖到第二张图片上
-5. **文件管理**: 
-   - 合并后的图片保存到 `work_dir/done/` 目录，使用毫秒级精度时间戳命名
-   - 成功处理的文件移入 `work_dir/processed/` 目录
-   - 仅支持宽高比但其他条件不满足的文件移入 `work_dir/error/` 目录
+4. **文件顺序检测**: 自动检测并交换文件顺序，如果第二个文件以 "web-preview-watermark" 结尾
+5. **图片合并**: 从第一张图片右下角提取250x100像素区域覆盖到第二张图片上
+6. **文件管理**: 
+   - 合并后的图片保存到 `work_dir/已合成-XX/` 目录（编号目录如已合成-01、已合成-02）
+   - 文件时间戳使用第一个文件的创建时间保持一致性
+   - 成功处理的文件移入 `work_dir/已合成-XX/素材/` 目录
+   - 仅支持宽高比但其他条件不满足的文件移入 `work_dir/已合成-XX/问题图片/` 目录
    - 不支持宽高比的文件保留在原始目录
 6. **输出控制**: 所有ImageMagick命令静默运行，输出重定向
 7. **统计报告**: 显示彩色双语处理统计信息
@@ -239,9 +262,13 @@ png-merger -d ~/Pictures/screenshots -v -l zh
 
 ```
 work_dir/
-├── done/          # 合并后的图片
-├── processed/     # 已成功处理的原图
-└── error/         # 跳过或处理失败的图片
+├── 已合成-01/     # 第一批合并的图片
+│   ├── 素材/      # 已成功处理的原图
+│   └── 问题图片/  # 跳过或处理失败的图片（如有）
+├── 已合成-02/     # 第二批合并的图片（如存在）
+│   ├── 素材/
+│   └── 问题图片/
+└── ...            # 根据需要创建的其他编号目录
 ```
 
 ### 示例
@@ -251,7 +278,7 @@ work_dir/
 png-merger
 
 # 处理指定目录并显示详细信息（中文界面）
-png-merger -d ~/Pictures/screenshots -v -l zh
+png-merger ~/Pictures/screenshots -v -l zh
 ```
 
 ### 注意事项
@@ -262,9 +289,12 @@ png-merger -d ~/Pictures/screenshots -v -l zh
 - 原始文件会根据处理结果移动到相应的分类目录中
 - 不支持宽高比的文件会保留在原始目录中（不移入error目录）
 - 只有支持宽高比但尺寸或时间检查失败的文件才移入error目录
-- 生成的合并文件使用17位毫秒级精度时间戳避免命名冲突
+- 生成的合并文件使用基于第一个文件创建时间的17位毫秒级精度时间戳
 - 所有ImageMagick操作静默运行，无控制台输出
 - 支持自动系统语言检测和手动语言切换选项
+- 智能CLI参数处理，支持直接指定目录而无需-d选项
+- 自动检测并交换web-preview-watermark文件的顺序
+- 编号输出目录避免多次运行之间的冲突
 
 ### 故障排除
 
@@ -315,6 +345,9 @@ png-merger/
 npm install
 
 # Run test / 运行测试
+npm start -- /path/to/test/images -v
+
+# Or use traditional way / 或使用传统方式
 npm start -- -d /path/to/test/images -v
 ```
 

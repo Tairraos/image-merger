@@ -130,34 +130,17 @@ class ImageMerger {
           console.log(chalk.green(`✅ ${this.i18n.t('merge.success.pair', path.basename(file1), path.basename(file2))}`));
         } else {
           if (matchResult.shouldMoveToError) {
-            // 只有符合宽高比要求但其他条件不满足的文件才移入error目录
+            // 条件不满足的文件移入error目录
             await this.moveToError(file1, matchResult.reason);
             this.stats.errors++;
-          } else {
-            // 宽高比不符合要求的文件留在原始文件夹，跳过处理
-            console.log(chalk.yellow(`⚠️  ${this.i18n.t('file.skipped', path.basename(file1), matchResult.reason)}`));
           }
           pngFiles.shift();
         }
       } catch (error) {
         console.error(chalk.red(this.i18n.t('error.processing', error.message)));
-        // 处理错误时，检查文件宽高比决定是否移入error
-        try {
-          const size = await this.getImageSize(file1);
-          const aspectRatio = this.getAspectRatio(size.width, size.height);
-          const allowedRatios = ['1:1', '2:3', '3:2', '4:3', '3:4', '9:16', '16:9'];
-
-          if (allowedRatios.includes(aspectRatio)) {
-            await this.moveToError(file1, error.message);
-            this.stats.errors++;
-          } else {
-            console.log(chalk.yellow(`⚠️  ${this.i18n.t('file.skipped.ratio', path.basename(file1))}`));
-          }
-        } catch (sizeError) {
-          // 如果无法获取尺寸，默认移入error
-          await this.moveToError(file1, error.message);
-          this.stats.errors++;
-        }
+        // 处理错误时，直接移入error目录
+        await this.moveToError(file1, error.message);
+        this.stats.errors++;
         pngFiles.shift();
       }
 
@@ -168,19 +151,11 @@ class ImageMerger {
     if (pngFiles.length === 1) {
       const remainingFile = pngFiles[0];
       try {
-        const size = await this.getImageSize(remainingFile);
-        const aspectRatio = this.getAspectRatio(size.width, size.height);
-        const allowedRatios = ['1:1', '2:3', '3:2', '4:3', '3:4', '9:16', '16:9'];
-
-        if (allowedRatios.includes(aspectRatio)) {
-          await this.moveToError(remainingFile, this.i18n.t('error.remaining.single'));
-          this.stats.errors++;
-        } else {
-          console.log(chalk.yellow(`⚠️  ${this.i18n.t('file.skipped.remaining', path.basename(remainingFile))}`));
-        }
-      } catch (error) {
-        // 如果无法获取尺寸，默认移入error
         await this.moveToError(remainingFile, this.i18n.t('error.remaining.single'));
+        this.stats.errors++;
+      } catch (error) {
+        // 如果无法移动文件，记录错误
+        console.error(chalk.red(this.i18n.t('error.processing', error.message)));
         this.stats.errors++;
       }
     }
@@ -252,24 +227,12 @@ class ImageMerger {
     const size1 = await this.getImageSize(file1);
     const size2 = await this.getImageSize(file2);
 
-    // 2. 检查宽高比是否符合要求
-    const aspectRatio = this.getAspectRatio(size1.width, size1.height);
-    const allowedRatios = ['1:1', '2:3', '3:2', '4:3', '3:4', '9:16', '16:9'];
-    const isValidRatio = allowedRatios.includes(aspectRatio);
-
-    // 如果宽高比不符合要求，不移入error，留在原始文件夹
-    if (!isValidRatio) {
-      this.log(`⚠️  ${this.i18n.t('match.ratio.invalid', aspectRatio, allowedRatios.join(', '))}`);
-      return { canProcess: false, shouldMoveToError: false, reason: this.i18n.t('match.ratio.unsupported') + `: ${aspectRatio}` };
-    }
-
-    // 只有宽高比符合要求的图片才进行后续检查
     if (size1.width !== size2.width || size1.height !== size2.height) {
       this.log(`❌ ${this.i18n.t('match.size.different')}: ${size1.width}x${size1.height} vs ${size2.width}x${size2.height}`);
       return { canProcess: false, shouldMoveToError: true, reason: `${this.i18n.t('match.size.different')}: ${size1.width}x${size1.height} vs ${size2.width}x${size2.height}` };
     }
 
-    // 3. 检查创建时间差是否小于60秒
+    // 2. 检查创建时间差是否小于60秒
     const timeDiff = await this.getTimeDifference(file1, file2);
     if (timeDiff >= 60) {
       this.log(`❌ ${this.i18n.t('match.time.exceeded')}: ${timeDiff}${this.i18n.getCurrentLanguage() === 'zh' ? '秒' : 's'}`);
