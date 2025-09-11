@@ -304,16 +304,18 @@ class ImageMerger {
     const outputPath = path.join(this.doneDir, `merged_${timestamp}.png`);
 
     try {
-      // 从图1右下角提取350x140区域，覆盖到图2上面
+      // 动态计算覆盖区域尺寸：宽度为原始图宽度的20%取整，高度为原始图高度的20%取整
       const size = await this.getImageSize(file1);
-      const cropX = size.width - 350;
-      const cropY = size.height - 140;
-      const overlayX = size.width - 350;
-      const overlayY = size.height - 140;
+      const cropWidth = Math.floor(size.width * 0.2);
+      const cropHeight = Math.floor(size.height * 0.2);
+      const cropX = size.width - cropWidth;
+      const cropY = size.height - cropHeight;
+      const overlayX = size.width - cropWidth;
+      const overlayY = size.height - cropHeight;
 
       // 提取图1的右下角区域
       const tempCrop = path.join(this.doneDir, `temp_crop_${timestamp}.png`);
-      execSync(`magick "${file1}" -crop 350x140+${cropX}+${cropY} "${tempCrop}"`, { stdio: ['pipe', 'pipe', 'pipe'] });
+      execSync(`magick "${file1}" -crop ${cropWidth}x${cropHeight}+${cropX}+${cropY} "${tempCrop}"`, { stdio: ['pipe', 'pipe', 'pipe'] });
 
       // 将提取的区域覆盖到图2上
       execSync(`magick "${file2}" "${tempCrop}" -geometry +${overlayX}+${overlayY} -composite "${outputPath}"`, { stdio: ['pipe', 'pipe', 'pipe'] });
